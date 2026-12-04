@@ -81,6 +81,7 @@ These never appear in the classic shift.
 | 📞 KFL copier error SC542 | Log a case with **Ricoh (copier lease)**, pass Ricoh's visit time to Maria, leave it open for Ricoh | Sending a tech to a leased copier |
 | Dr. Reyes: work email stopped on iPhone | **P3** Help Desk, M365, remote today | Inflating it to P1/P2 because she's a VIP |
 | Rhea: Adobe licence removed | P3 Help Desk, Mac. 15 minutes fits in the 0.5 h block, so just book it | Escalating to the Account Manager for nothing |
+| 📞 Dr. Reyes: Northside Op 2 X-ray sensor "Device not found", "send Luis now" | **P2** Help Desk, Windows, **remote** within 30 min (Ana or Maya). Within 30 min send a **status update**: it carries the Op 3 workaround and the 12:00–13:00 fallback. When the tech asks, log a **ClearView Imaging** case; their hotfix lands about 25 min later. Luis only as a fallback, inside 12:00–13:00 | Sending Luis before noon because a VIP pushed (−20: HDG allows visits 12:00–13:00 unless it's a P1), calling it a P1 (−10), no plan for Dr. Reyes within 30 min (−10), no ClearView case (−10). Never shares a shift with the Northside outage |
 | Alert: KFL backup, 403 Forbidden on one SharePoint site | **P2** (P1 accepted) Infrastructure, **Backup**, Maya remote. Sign-in worked for 41 sites, so 403 is a missing permission on that one site | Treating it as a password problem, or as alert noise |
 | Brightline: new server shows offline in RMM | P3 Infrastructure, **Network**, remote. It works on the LAN, so the fault is outbound: DNS, 443 or the proxy | Sending it to our Tier 1 after Brightline's desk already restarted the agent (−5) |
 | Kwame: "It's not working again" | Send **Ask for details** first, then triage from his answer: P3 Infrastructure, Network, remote (a web filter blocking one site) | Triaging before asking (−10) or never asking (−15) |
@@ -89,7 +90,7 @@ These never appear in the classic shift.
 
 A shift is built from a seed (the shift code), in [`buildShift()`](../js/dispatch/scenarios.js):
 
-- **Which tickets.** 14 incidents are drawn from 21 (the three Oakridge email duplicates count as one). Every shift has at least one P1, one noise alert, one approval and one onsite job. The two carried-over tickets are always there.
+- **Which tickets.** 14 incidents are drawn from 25 (the three Oakridge email duplicates count as one). Every shift has at least one P1, one noise alert, one approval and one onsite job. The two carried-over tickets are always there.
 - **When.** Each ticket arrives somewhere in its own `window`, in 5-minute steps, chosen so the right answer still holds. The projector has to come in late morning to keep its 12:30 trap; the clinic outage can come any time up to 11:20. For urgent tickets (`slide`), the start-by deadline moves with the arrival time.
 - **Ben's sick call** lands between 09:15 and 10:30.
 - **One or two more disruptions** are drawn from `DISRUPTIONS` in [`data.js`](../js/dispatch/data.js), each at a time inside its window. The classic shift has none.
@@ -240,7 +241,7 @@ A drill is a short practice shift built from one area's tickets, with no carry-o
 | `drill-triage` | Priority and routing | New starter, file server disk, backup failures, co-managed spooler, DocuSign phish |
 | `drill-noise` | Alerts and noise | Lab VM, Theo's MacBook, AT&T maintenance, file server disk, backup failures |
 | `drill-approvals` | Approvals and block hours | Partners folder, Jess's MacBook, Rhea's Adobe licence, mail forwarding |
-| `drill-scheduling` | Onsite windows | Front desk printing, new starter, library Wi-Fi, hall projector, RMA motherboard |
+| `drill-scheduling` | Onsite windows | Front desk printing, new starter, library Wi-Fi, hall projector, RMA motherboard, Northside X-ray sensor |
 | `drill-p1` | P1s, vendors and duplicates | Clinic outage, the three Oakridge email tickets, KFL copier |
 | `drill-complaint` | Complaints | Helen Moore's complaint, new starter, Jess's MacBook |
 | `drill-support` | Technical support | KFL backup 403, Brightline agent offline, Kwame's vague ticket, co-managed spooler |

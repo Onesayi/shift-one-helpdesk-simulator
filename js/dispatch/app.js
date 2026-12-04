@@ -362,7 +362,7 @@ const TEMPLATES = {
     need: t => { const a = finalAppt(t); return a && ['booked', 'working'].includes(a.state) ? '' : 'Book a technician first.'; },
     text: (t, c) => { const a = finalAppt(t); return `Hi ${greet(c)}, ${TECHS[a.tech].name} will ${a.onsite ? 'be onsite' : 'connect remotely'} ${whenSaid(a)} at ${hm(a.start % DAY)} (about ${mins(a.dur)}) for ticket #${t.id}.` },
   },
-  update: { label: 'Status update', text: (t, c) => `Hi ${greet(c)}, an update on #${t.id}: ${statusLine(t)}` },
+  update: { label: 'Status update', text: (t, c) => `Hi ${greet(c)}, an update on #${t.id}: ${statusLine(t)}${t.s.workaround && t.status !== 'Completed' ? ' ' + t.s.workaround : ''}` },
   resolved: { label: 'Resolution confirmation', text: (t, c) => { const n = [...t.thread].reverse().find(m => m.kind === 'tech'); return `Hi ${greet(c)}, good news on #${t.id}. ${n ? n.text : 'The work is complete.'} If anything still isn't right, just reply and we'll pick it straight back up.`; } },
   apology: { label: 'Apology and plan', text: (t, c) => `Hi ${greet(c)}, I'm sorry about #${t.id} and the trouble it has caused. You shouldn't have had to come back to us about this. Here's the plan: ${statusLine(t)} Our Service Manager, Dana Whitaker, knows and will call you today, and we'll check in with you on Monday to make sure it has stayed fixed.` },
   mi: {
