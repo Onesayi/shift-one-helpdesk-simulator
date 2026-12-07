@@ -26,6 +26,7 @@ PORT = 8799
 # name: (page, width, height, virtual-time budget ms)
 SHOTS = {
     "start": ("shot.html#start", 1440, 900, 4000),
+    "welcome-back": ("shot.html#welcome", 1440, 900, 4000),
     "queue": ("shot.html#queue", 1440, 900, 12000),
     "directory-dark": ("shot.html?theme=dark#directory", 1440, 900, 8000),
     "terminal": ("shot.html#terminal", 1440, 900, 8000),

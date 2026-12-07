@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+New: **Coach loop for Help Desk mode.** Borrowed from the A+ PBQ Trainer's results by domain and spaced repetition.
+
+- Every grader line now belongs to one of seven Tier 1 skills: verify the requester, diagnose before fixing, safe minimal changes, contain security incidents, escalate and link, calls and customer care, and write it up (`js/skills.js`).
+- The shift report leads with a score per skill. A skill is weak below 75, or when one ticket cost 25 points or more on it. Each weak skill shows its biggest misses and a **Drill this** button that replays just those tickets, untimed (incident groups come together so duplicates can still be linked).
+- The report also shows the change since your last run of that shift, a small trend of your last 6 runs, and a compact ticket list you can open for the grader's notes.
+- Returning players see a **Welcome back** start page instead of the opening call: a comeback queue of tickets that scored under 80 the last time you played them, skill readiness over your last 5 runs, and totals. First-time visitors still get the call from Chris.
+- Runs are kept in `localStorage` (`shiftone-history`, last 50). Drills don't change your best score. Tests: `tests/helpdesk/skills.test.js`.
+
 New: **A VIP wants the field tech now, and the client's own rule says no.**
 
 - A new ticket in the seeded pool and the *Onsite windows* drill. Dr. Reyes calls from Harbor Dental Northside: Op 2's X-ray sensor says "Device not found", there's a patient in the chair, and she wants Luis there right now.

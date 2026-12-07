@@ -21,11 +21,13 @@ let G = null;       // the whole game state
 let PAGE = 'start'; // which non-game page shows when no game is running: 'start', 'pricing' or 'prep'
 let PREP_TAB = 'helpdesk'; // which interview prep set shows: 'helpdesk' (HD_PREP) or 'assess' (ASSESS, index.html#assess)
 
-function newGame(mode, shift = 1) {
+// only: replay just these ticket ids (a drill or the comeback queue); always untimed.
+function newGame(mode, shift = 1, only = null) {
   const w = structuredClone(WORLD);
   if (SHIFTS[shift].setup) SHIFTS[shift].setup(w);
   G = {
-    phase: 'play', mode, shift, t0: Date.now(), w,
+    phase: 'play', mode: only ? 'practice' : mode, shift, t0: Date.now(), w,
+    only: only ? new Set(drillIds(only, SCENARIOS.filter(s => (s.shift || 1) === shift))) : null,
     tickets: [], log: [], seq: 0,
     calls: [], queued: new Set(), ring: null,
     view: 'queue', active: null, queueFilter: 'open',
@@ -43,7 +45,7 @@ function newGame(mode, shift = 1) {
 
 const now = () => Math.floor((Date.now() - G.t0) / 1000);
 const W = () => G.w;
-const SC = () => SCENARIOS.filter(s => (s.shift || 1) === G.shift);
+const SC = () => SCENARIOS.filter(s => (s.shift || 1) === G.shift && (!G.only || G.only.has(s.id)));
 const who = id => id === 'tech' ? 'You' : id === 'system' ? 'System' : (G.w.users[id]?.display ?? id);
 const ticket = id => G.tickets.find(t => t.id === id);
 const openTickets = () => G.tickets.filter(t => !t.result);
@@ -933,7 +935,7 @@ function renderTopbar() {
   const pen = G.penalties.reduce((a, p) => a + p.pts, 0);
   const live = liveCall();
   const muted = store.get('shiftone-mute') === '1';
-  return `<div class="brand">${logo()}<span>Shift One</span><small>${esc(SHIFTS[G.shift].name)} · ${G.mode === 'practice' ? 'Practice' : 'Timed'}</small></div>
+  return `<div class="brand">${logo()}<span>Shift One</span><small>${esc(SHIFTS[G.shift].name)} · ${G.only ? 'Drill' : G.mode === 'practice' ? 'Practice' : 'Timed'}</small></div>
     <div class="stats">
       <div><small>Shift time</small><b id="clock">${fmt(now())}</b></div>
       <div><small>Open</small><b>${openTickets().length}</b></div>
@@ -1236,6 +1238,40 @@ const bestKey = shift => shift === 1 ? 'shiftone-best' : `shiftone-best-${shift}
 const PRI = { Critical: 'p1', High: 'p2', Medium: 'p3', Low: 'p4' };
 const mmss = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
+// Returning players see their progress instead of the opening call: the tickets waiting from earlier
+// shifts, skill readiness over the last few runs, and a few totals. First-time visitors never see this.
+function renderWelcomeBack(hist) {
+  const shifts = hist.filter(e => e.kind === 'shift');
+  const last = hist[hist.length - 1];
+  const back = comebacks(hist);
+  const ready = readiness(hist);
+  const weak = ready.filter(k => k.score != null && k.score < WEAK_BELOW);
+  const day = new Date(last.at).toLocaleDateString(undefined, { weekday: 'long' });
+  const sc = id => SCENARIOS.find(s => s.id === id);
+  const byShift = [...new Set(back.map(c => c.shift))].map(n => ({ n, ids: back.filter(c => c.shift === n).map(c => c.id) }));
+  const bests = [...Object.keys(SHIFTS).map(n => Number(store.get(bestKey(Number(n))) || 0)), ...shifts.map(e => e.final)];
+  const next = SHIFTS[2] && !shifts.some(e => e.shift === 2) && shifts.some(e => e.shift === 1) ? 2 : (last.shift || 1);
+  const lead = back.length
+    ? `${weak.length ? `You've been dropping points on ${weak.map(k => k.short).join(' and ')}. ` : ''}Clear these, then pick up a full shift.`
+    : 'Nothing is waiting from earlier shifts. Pick up where you left off.';
+  return `<div class="wb">
+    <section class="wb-main"><div class="l-eyebrow">Welcome back · last played ${esc(day)}</div>
+      <h1>${back.length ? `${back.length === 1 ? 'One ticket is' : `${back.length} tickets are`} waiting from your last shift${back.length === 1 ? '' : 's'}.` : 'Your comeback queue is clear.'}</h1>
+      <p class="l-lede">${esc(lead)}</p>
+      <div class="card pad wb-queue"><h3>Comeback queue <span class="muted small">${back.length ? `under ${CLEAR_AT} last time` : 'empty'}</span></h3>
+        ${back.length ? back.slice(0, 6).map(c => `<div class="wb-row"><span class="tid">${esc(c.id)}</span><span>${esc(sc(c.id)?.title || '')}</span><span class="wb-tag">${c.score}/100 last time</span></div>`).join('')
+          + (back.length > 6 ? `<p class="muted small">and ${back.length - 6} more.</p>` : '') : '<p class="muted">Every ticket you have played scored ' + CLEAR_AT + ' or more the last time you played it.</p>'}
+        <div class="row gap wrap">${byShift.map((g, i) => drillBtn(g.n, g.ids, byShift.length > 1 ? `Replay ${g.ids.length} from Shift ${g.n}` : 'Start comeback queue', i ? '' : 'primary')).join('')}
+          <button class="btn ${back.length ? '' : 'primary'}" data-act="start" data-m="shift" data-s="${next}">${back.length ? 'Skip to a full shift' : `Clock in for Shift ${next}`}</button></div></div>
+    </section>
+    <section class="card pad wb-ready"><div class="l-eyebrow">Readiness</div><h3>Tier 1 skills <span class="muted small">last 5 runs</span></h3>
+      ${ready.map(k => `<div class="wb-sk ${k.score != null && k.score < WEAK_BELOW ? 'weak' : ''}"><span>${esc(k.label)}</span><span class="sk-bar"${k.score != null ? ` role="img" aria-label="${esc(k.label)}: ${k.score} out of 100"` : ''}>${k.score != null ? `<b style="width:${k.score}%"></b>` : ''}</span><span class="sk-pc">${k.score ?? '–'}</span></div>`).join('')}
+    </section>
+    <div class="wb-stats"><div><b>${shifts.length}</b><span>shift${shifts.length === 1 ? '' : 's'} played</span></div><div><b>${last.final}</b><span>last score · ${esc(last.grade)}</span></div>
+      <div><b>${Math.max(...bests) || '–'}</b><span>best shift score</span></div><div><b>${back.length}</b><span>ticket${back.length === 1 ? '' : 's'} to replay</span></div></div>
+  </div>`;
+}
+
 function renderStart() {
   const U = WORLD.users;
   const sc = id => SCENARIOS.find(s => s.id === id);
@@ -1254,8 +1290,9 @@ function renderStart() {
     return `<span>${esc(u.first)} ${esc(u.last)} · ${esc(u.empId)} · ${esc(u.dept)}</span><span class="chip ${st[0]}">${st[1]}</span>`;
   }).join('');
   const cs = SCENARIOS.find(s => s.id === 'INC-20201'), cu = U[cs.requester], q = id => cs.questions.find(x => x.id === id);
+  const hist = loadHdHistory();
   return `<div class="start landing">
-    <div class="l-hero">
+    ${hist.length ? renderWelcomeBack(hist) : `<div class="l-hero">
       <h1>Line 1 is ringing. It's ${esc(cu.first)} from ${esc(cu.dept)}.</h1>
       <p class="l-lede">He's locked out for the third time today and has a client call at eleven. You're the new service desk technician at <b>${esc(WORLD.company)}</b>. What do you do?</p>
     </div>
@@ -1275,7 +1312,7 @@ function renderStart() {
       ] }],
     })}
     <div class="l-go"><button class="btn primary" data-act="start" data-m="shift" data-s="1">Clock in for Shift 1</button><button class="btn" data-act="start" data-m="practice" data-s="1">Practice, no timer</button>
-      <p class="l-note">This call is in Shift 2. Shift 1 has ${byShift(1).length} tickets, and some callers aren't who they say they are.</p></div>
+      <p class="l-note">This call is in Shift 2. Shift 1 has ${byShift(1).length} tickets, and some callers aren't who they say they are.</p></div>`}
     <div class="desks">${desk(1, ['Portal tickets', 'Start here'])}${desk(2, ['Live phone calls', 'Holds &amp; voicemail', 'Root-cause traps'])}
       <a class="desk alt" href="dispatch.html"><span class="desk-role">MSP · Northbound IT</span><h3>Service Coordinator</h3>
         <p>Don't fix it, dispatch it. Triage, SLAs, approvals and a live schedule of five technicians. A different shift every time.</p>
@@ -1369,24 +1406,66 @@ function renderPrep() {
     ${cards}</div>`;
 }
 
+// Every finished run is kept in this browser, so the start page can show progress and bring back the
+// tickets you dropped points on. Drills are saved too: clearing a ticket in a drill takes it off the list.
+const HD_HISTORY_KEY = 'shiftone-history';
+const HD_HISTORY_MAX = 50;
+function loadHdHistory() {
+  try { const h = JSON.parse(store.get(HD_HISTORY_KEY) || '[]'); return Array.isArray(h) ? h.filter(e => e && e.tickets && e.shift) : []; } catch { return []; }
+}
+function saveHdRun(entry) {
+  const h = [...loadHdHistory(), entry].slice(-HD_HISTORY_MAX);
+  store.set(HD_HISTORY_KEY, JSON.stringify(h));
+  return h;
+}
+const drillBtn = (shift, ids, label, cls = '') => ids.length ? `<button class="btn ${cls}" data-act="drill" data-s="${shift}" data-ids="${esc(ids.join(','))}">${label}</button>` : '';
+
 function renderReport() {
-  const R = G.report;
+  const R = G.report, drill = !!G.only;
+  const weak = weakSkills(R.skills);
+  const weakIds = [...new Set(weak.flatMap(k => k.tickets))];
+  const delta = R.prev != null ? R.final - R.prev : null;
+  const skillRow = k => {
+    if (k.score == null) return `<div class="sk-row none"><div class="sk-name">${esc(k.label)}<span>${esc(k.sub)}</span></div><div class="sk-bar"></div><div class="sk-pc">–</div><div class="sk-act muted small">not tested</div></div>`;
+    const isWeak = weak.includes(k);
+    return `<div class="sk-row ${isWeak ? 'weak' : ''}"><div class="sk-name">${esc(k.label)}<span>${esc(k.sub)}</span></div>
+      <div class="sk-bar" role="img" aria-label="${esc(k.label)}: ${k.score} out of 100"><b style="width:${k.score}%"></b></div><div class="sk-pc">${k.score}</div>
+      <div class="sk-act">${isWeak ? drillBtn(G.shift, k.tickets, 'Drill this', 'sm') : ''}</div>
+      ${isWeak ? k.lost.slice(0, 2).map(l => `<div class="sk-lost"><b>−${l.pts}</b> ${l.id ? `${esc(l.id)} · ` : ''}${esc(l.why)}</div>`).join('') : ''}</div>`;
+  };
+  const row = s => {
+    const t = ticket(s.id);
+    if (!t || !t.result) return `<details class="rt"><summary>${prioBadge(s.priority)}<span class="tid">${s.id}</span><span class="rt-title">${esc(s.title)}</span><b class="bad-t">0</b></summary>
+      <p class="muted small">${t ? 'Not closed by end of shift.' : G.queued.has(s.id) ? 'The call was still waiting to be answered.' : 'Never arrived. The shift ended first.'}</p></details>`;
+    const sc = t.result.score;
+    return `<details class="rt"><summary>${prioBadge(t.priority)}<span class="tid">${t.id}</span><span class="rt-title">${esc(t.title)}</span><b class="${sc >= 80 ? 'good-t' : sc >= 50 ? '' : 'bad-t'}">${sc}</b></summary>
+      <div class="rt-body">${statusBadge(t.status)}<ul class="fb">${t.result.good.map(g => `<li class="g">${esc(g)}</li>`).join('')}${t.result.ded.map(d => `<li class="b"><b>−${d[0]}</b> ${esc(d[1])}</li>`).join('')}</ul>
+      <button class="kb-link" data-act="reportKb" data-k="${t.kb}">${I.kb} Read ${t.kb}</button></div></details>`;
+  };
+  const back = R.comeback.filter(c => c.shift === G.shift);
+  const trend = R.trend.length > 1 ? `<div class="trend" role="img" aria-label="Last ${R.trend.length} scores: ${R.trend.join(', ')}">${R.trend.map((v, i) => `<i class="${i === R.trend.length - 1 ? 'now' : ''}" style="height:${Math.max(6, v)}%" title="${v}"></i>`).join('')}</div>` : '<p class="muted small">Play this shift again to see a trend.</p>';
   return `<div class="report">
     <div class="report-head"><div class="grade g-${R.grade}">${R.grade}</div>
-      <div><h1>Shift report</h1><p class="muted">Shift ${G.shift}: ${esc(SHIFTS[G.shift].name)} · ${R.closed}/${SC().length} tickets closed · ${fmt(R.time)} on shift · ${G.mode === 'practice' ? 'practice mode' : 'timed shift'}</p>
-      <div class="big-score">${R.final}<small>/100</small></div>
+      <div><h1>${drill ? 'Drill report' : 'Shift report'}</h1><p class="muted">Shift ${G.shift}: ${esc(SHIFTS[G.shift].name)} · ${R.closed}/${SC().length} tickets closed · ${fmt(R.time)} on shift · ${drill ? 'drill' : G.mode === 'practice' ? 'practice mode' : 'timed shift'}</p>
+      <div class="big-score">${R.final}<small>/100</small>${delta ? `<span class="delta ${delta > 0 ? 'up' : 'down'}">${delta > 0 ? '▲' : '▼'} ${Math.abs(delta)} on your last shift</span>` : ''}</div>
       ${R.calls ? `<p class="muted small">Calls: ${R.calls.answered} answered · ${R.calls.missed} missed · ${R.calls.dropped} hung up on hold${R.calls.promised ? ` · callbacks: ${R.calls.kept} of ${R.calls.promised} on time` : ''}</p>` : ''}</div>
-      <div class="grow"></div><div class="col gap"><button class="btn primary lg" data-act="start" data-m="${G.mode}" data-s="${G.shift}">Play again</button>
-        ${G.shift === 1 ? '<button class="btn" data-act="start" data-m="shift" data-s="2">Try Shift 2: Phones On</button>' : ''}<button class="btn" data-act="home">Main menu</button></div></div>
-    <div class="card pad coach-cta"><div><b>Want someone to walk you through this report?</b><div class="muted">A tutor can replay your shift with you and turn every lost point into an interview answer.</div></div><button class="btn" data-act="pricing">See tutoring</button></div>
+      <div class="grow"></div><div class="col gap">${drillBtn(G.shift, weakIds, `Drill your ${weak.length} weak skill${weak.length > 1 ? 's' : ''}`, 'primary lg')}
+        <button class="btn ${weakIds.length ? '' : 'primary lg'}" data-act="start" data-m="${drill ? 'practice' : G.mode}" data-s="${G.shift}">${drill ? 'Play the full shift' : 'Play again'}</button>
+        ${G.shift === 1 && !drill ? '<button class="btn" data-act="start" data-m="shift" data-s="2">Try Shift 2: Phones On</button>' : ''}<button class="btn" data-act="home">Main menu</button></div></div>
+    <div class="report-split">
+      <section class="card pad skills-card"><div class="eyebrow">Where the points went</div><h3>Score by skill <span class="muted small">across ${R.closed} ticket${R.closed === 1 ? '' : 's'}</span></h3>
+        ${R.skills.map(skillRow).join('')}</section>
+      <section class="card pad tickets-card"><div class="eyebrow">Tickets</div><h3>${R.closed} closed <span class="muted small">open a row for the grader's notes</span></h3>
+        ${SC().map(row).join('')}</section>
+    </div>
     ${G.penalties.length ? `<div class="card pad"><h3>Collateral damage</h3><ul class="fb">${G.penalties.map(p => `<li class="b"><b>−${p.pts}</b> ${esc(p.msg)}</li>`).join('')}</ul></div>` : ''}
-    <div class="report-grid">${SC().map(s => {
-      const t = ticket(s.id);
-      if (!t || !t.result) return `<div class="card pad"><div class="row">${prioBadge(s.priority)}<span class="tid">${s.id}</span><div class="grow"></div><b class="bad-t">0</b></div><h4>${esc(s.title)}</h4><p class="muted">${t ? 'Not closed by end of shift.' : G.queued.has(s.id) ? 'The call was still waiting to be answered.' : 'Never arrived. The shift ended first.'}</p></div>`;
-      return `<div class="card pad"><div class="row">${prioBadge(t.priority)}<span class="tid">${t.id}</span>${statusBadge(t.status)}<div class="grow"></div><b class="${t.result.score >= 80 ? 'good-t' : t.result.score >= 50 ? '' : 'bad-t'}">${t.result.score}</b></div>
-        <h4>${esc(t.title)}</h4><ul class="fb">${t.result.good.map(g => `<li class="g">${esc(g)}</li>`).join('')}${t.result.ded.map(d => `<li class="b"><b>−${d[0]}</b> ${esc(d[1])}</li>`).join('')}</ul>
-        <button class="kb-link" data-act="reportKb" data-k="${t.kb}">${I.kb} Read ${t.kb}</button></div>`;
-    }).join('')}</div></div>`;
+    <div class="report-next">
+      <div><div class="eyebrow">Comes back on the start page</div>${back.length ? `<b>${back.map(c => esc(c.id)).join(', ')}</b><p class="muted small">Tickets under ${CLEAR_AT} wait in your comeback queue until you clear them.</p>` : '<b>Nothing</b><p class="muted small">Every ticket scored ' + CLEAR_AT + ' or more. Nothing to replay.</p>'}</div>
+      <div><div class="eyebrow">Your last ${Math.max(1, R.trend.length)} run${R.trend.length === 1 ? '' : 's'} of this shift</div>${trend}</div>
+      <div><div class="eyebrow">Interview answer</div><b>Turn a lost point into a story</b><p class="muted small">"Tell me about a mistake you made" is easier with a real one. <button class="kb-link" data-act="prep">Open interview prep</button></p></div>
+    </div>
+    <div class="card pad coach-cta"><div><b>Want someone to walk you through this report?</b><div class="muted">A tutor can replay your shift with you and turn every lost point into an interview answer.</div></div><button class="btn" data-act="pricing">See tutoring</button></div>
+  </div>`;
 }
 
 function endShift() {
@@ -1396,8 +1475,21 @@ function endShift() {
   const final = Math.max(0, Math.round(scores.reduce((a, b) => a + b, 0) / list.length - pen / 2));
   const grade = final >= 90 ? 'A' : final >= 80 ? 'B' : final >= 70 ? 'C' : final >= 60 ? 'D' : 'F';
   const phone = list.some(s => s.channel === 'phone');
+  const closed = G.tickets.filter(t => t.result);
+  const skills = skillScores(closed.map(t => ({ id: t.id, score: t.result.score, ded: t.result.ded, good: t.result.good })), G.penalties);
+  const kind = G.only ? 'drill' : 'shift';
+  let hist = loadHdHistory();
+  const prev = [...hist].reverse().find(e => e.shift === G.shift && e.kind === 'shift');
+  if (closed.length) hist = saveHdRun({
+    at: Date.now(), shift: G.shift, mode: G.mode, kind, final, grade,
+    skills: Object.fromEntries(skills.map(k => [k.id, k.score])),
+    tickets: Object.fromEntries(closed.map(t => [t.id, t.result.score])),
+  });
   G.report = {
-    final, grade, closed: G.tickets.filter(t => t.result).length, time: now(),
+    final, grade, closed: closed.length, time: now(), skills,
+    prev: kind === 'shift' && closed.length ? prev?.final ?? null : null,
+    trend: hist.filter(e => e.shift === G.shift && e.kind === 'shift').slice(-6).map(e => e.final),
+    comeback: comebacks(hist),
     calls: phone ? {
       answered: logged('call-answer').length, missed: logged('call-missed').length, dropped: G.tickets.filter(t => t.flags.hungUp).length,
       promised: G.tickets.filter(t => t.flags.deferred).length, kept: G.tickets.filter(t => t.flags.promiseKept).length,
@@ -1405,8 +1497,10 @@ function endShift() {
   };
   G.phase = 'report';
   G.ring = null;
-  const best = Number(store.get(bestKey(G.shift)) || 0);
-  if (final > best) store.set(bestKey(G.shift), String(final));
+  if (!G.only) {
+    const best = Number(store.get(bestKey(G.shift)) || 0);
+    if (final > best) store.set(bestKey(G.shift), String(final));
+  }
   render();
 }
 
@@ -1414,6 +1508,7 @@ function endShift() {
 // Event wiring
 // ---------------------------------------------------------------------------
 const ACT = {
+  drill: d => { PAGE = 'start'; newGame('practice', Number(d.s) || 1, String(d.ids || '').split(',').filter(Boolean)); },
   start: d => { if (PAGE === 'prep') { PAGE = 'start'; try { history.replaceState(null, '', location.pathname); } catch { /* ignore */ } } newGame(d.m, Number(d.s) || 1); },
   answer: () => answerCall(),
   hold: () => { holdCall(ticket(G.active)); render(); },
