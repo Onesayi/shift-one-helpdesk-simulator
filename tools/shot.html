@@ -5,13 +5,14 @@
 <body>
 <div id="app" data-phase="start"><header id="topbar"></header><nav id="sidebar"></nav><main id="main"></main><aside id="ticketpanel"></aside></div>
 <div id="modal-root"></div><div id="call-root"></div><div id="toasts"></div>
-<script src="../js/config.js"></script><script src="../js/focus.js"></script><script src="../js/landing.js"></script><script src="../js/data.js"></script><script src="../js/scenarios.js"></script><script src="../js/dispatch/interview.js"></script><script src="../js/interview.js"></script><script src="../js/app.js"></script>
+<script src="../js/config.js"></script><script src="../js/focus.js"></script><script src="../js/landing.js"></script><script src="../js/data.js"></script><script src="../js/scenarios.js"></script><script src="../js/dispatch/interview.js"></script><script src="../js/interview.js"></script><script src="../js/skills.js"></script><script src="../js/app.js"></script>
 <script>
 (async () => {
   const params = new URLSearchParams(location.search);
   const scene = location.hash.slice(1);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   document.documentElement.dataset.theme = params.get('theme') || 'light';
+  localStorage.removeItem('shiftone-history'); // each scene starts as a first-time visitor unless it seeds history
   const close = (id, cat, note, a = 'resolve', team) => {
     G.active = id; if (!ticket(id).assigned) ACT.assign();
     Object.assign(G.drafts, { ['cat-' + id]: cat, ['note-' + id]: note, ['team-' + id]: team });
@@ -35,7 +36,19 @@
       close('INC-20120', 'Network', 'DNS was hard-coded to 8.8.8.8 by a contractor. Set adapter back to DHCP DNS and flushed the cache.'); },
   };
 
+  // Earlier runs, so the report can show a trend and the start page can welcome a returning player.
+  const seedHistory = () => {
+    const day = 86400000, t = Date.now() - 6 * day;
+    const run = (i, final, grade, skills, tickets) => ({ at: t + i * day, shift: 1, mode: 'practice', kind: 'shift', final, grade, skills, tickets });
+    localStorage.setItem('shiftone-history', JSON.stringify([
+      run(0, 58, 'F', { verify: 70, diagnose: 80, change: 55, security: 60, escalate: 90, comms: 100, notes: 80 }, { 'INC-20114': 75, 'INC-20117': 45, 'INC-20120': 100 }),
+      run(1, 66, 'D', { verify: 85, diagnose: 90, change: 60, security: 55, escalate: 100, comms: 100, notes: 85 }, { 'INC-20117': 100, 'INC-20118': 70 }),
+      run(2, 71, 'C', { verify: 100, diagnose: 90, change: 70, security: 60, escalate: 100, comms: 100, notes: 90 }, { 'INC-20118': 100, 'INC-20122': 60 }),
+      run(3, 79, 'C', { verify: 100, diagnose: 92, change: 75, security: 62, escalate: 100, comms: 100, notes: 88 }, { 'INC-20115': 70, 'INC-20122': 60 }),
+    ]));
+  };
   if (scene === 'start') { render(); return; }
+  if (scene === 'welcome') { seedHistory(); render(); return; }
   if (scene === 'pricing') {
     // ?links=demo shows the buttons as they look once payment links are configured
     if (params.get('links') === 'demo') CONFIG.plans.forEach(p => { if (p.cta && p.action !== 'play') p.paymentLink = '#'; });
@@ -78,12 +91,14 @@
     await solve.lockout(); await sleep(1800); G.active = 'INC-20114'; G.queueFilter = 'all'; render(); clearToasts();
   }
   if (scene === 'report') {
+    seedHistory();
     G.mode = 'practice'; spawnDue();
     await solve.lockout(); await solve.wifi(); solve.tz(); await solve.access(); solve.adware(); solve.printer(); solve.dns();
     Object.assign(W().users.hkowalski, { last: 'Whitfield', display: 'Hana Whitfield', email: 'hwhitfield@brightline.com' }); record('edit-profile', { user: 'hkowalski' });
     close('INC-20121', 'Account & Access', 'Name updated.');
-    sendVerification('nlindqvist'); await sleep(2600); G.drafts['m-must'] = true; dirAction('reset', 'nlindqvist'); ACT.modalOk();
-    close('INC-20122', 'Security', 'Verified user, reset password with must-change. Escalating the phishing report to Security.', 'escalate', 'Security');
+    // Escalated without containing it first, so the report shows a weak skill with its drill.
+    sendVerification('nlindqvist'); await sleep(2600);
+    close('INC-20122', 'Security', 'Verified the user. Escalating the phishing report to Security.', 'escalate', 'Security');
     W().users.kdoyle.disabled = true; record('disable', { user: 'kdoyle' }); W().users.kdoyle.groups.slice().forEach(g => removeGroup('kdoyle', g)); dirAction('revoke', 'kdoyle');
     close('INC-20123', 'Account & Access', 'Matched EMP-1187, disabled the account, removed all groups and signed out sessions.');
     sendVerification('dokafor'); await sleep(2600);

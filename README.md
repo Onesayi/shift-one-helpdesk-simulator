@@ -48,7 +48,8 @@ I built it to sharpen my own help desk skills, and I use it to tutor students pr
 | ⌨️ **Command prompt** | A working CLI: `ipconfig /all`, `nslookup`, `ping`, `tzutil`, `tasklist`, `taskkill`, `sc query`, `net start`, `netsh`, `gpupdate`, command history with ↑/↓ |
 | **Server room** | Alerts, network topology, access points (reboot vs PoE power-cycle), switches, core router, a carrier WAN circuit with line test, servers, their services and disk contents |
 | **Knowledge base** | 20 SOP articles written like a real internal wiki |
-| **Shift report** | Letter grade, per-ticket breakdown of what you did well and what cost points, call stats, "collateral damage" section |
+| **Shift report** | Letter grade, **score by skill** (verification, diagnosis, safe changes, security, escalation, calls, write-ups) with a **Drill this** button for each weak one, the change since your last run, per-ticket notes on what you did well and what cost points, call stats and collateral damage |
+| **Comeback queue** | Returning players start on their progress: tickets they scored under 80 on wait in a comeback queue until they replay them well, next to skill readiness over the last 5 runs. Everything stays in the browser |
 | ⏱️ **Two shifts, two modes** | Shift 1 *Day One* (11 tickets) and Shift 2 *Phones On* (9 harder tickets, mostly calls), each timed or untimed practice |
 | **Polish** | Light/dark theme, fully responsive, keyboard-friendly, zero dependencies |
 
@@ -139,8 +140,12 @@ Every shift draws 16–18 tickets from a pool of 25 and shuffles when they arriv
 <td><img src="docs/screenshots/servers.png" alt="Servers with service controls"><p align="center"><b>Servers</b>: one stopped Print Spooler, a whole floor can't print</p></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/report.png" alt="End of shift report with an A grade"><p align="center"><b>Shift report</b>: every point explained</p></td>
+<td><img src="docs/screenshots/report.png" alt="End of shift report with a score for each skill and a drill for the weak one"><p align="center"><b>Shift report</b>: score by skill, with a drill for the weak one</p></td>
+<td><img src="docs/screenshots/welcome-back.png" alt="Start page for a returning player with a comeback queue and skill readiness"><p align="center"><b>Welcome back</b>: tickets you dropped points on wait in a comeback queue</p></td>
+</tr>
+<tr>
 <td><img src="docs/screenshots/pricing.png" alt="Tutoring and pricing page"><p align="center"><b>Tutoring &amp; pricing</b>: built-in, configurable billing page</p></td>
+<td></td>
 </tr>
 </table>
 
