@@ -117,7 +117,7 @@ const CLIENTS = {
       'Patient data lives on HDG-DC01. A failed backup is never "just an alert".',
     ],
     onsite: [[720, 780]], onsiteText: '12:00–13:00',
-    vendors: ['Comcast Business (ISP)', 'Dell (hardware warranty)', 'Microsoft'],
+    vendors: ['Comcast Business (ISP)', 'Dell (hardware warranty)', 'ClearView Imaging (X-ray software)', 'Microsoft'],
   },
   kfl: {
     name: 'Keller & Finch LLP', agreement: 'Premium managed', sla: 'premium',
@@ -221,7 +221,7 @@ const PLAYBOOK = [
   { id: 'PB-04', title: 'Scheduling rules', tags: 'schedule dispatch board calendar travel lunch bump double book sick onsite window', body: `
 <ol><li><b>Never double-book.</b> Move the other appointment first.</li>
 <li><b>Onsite visits need 30 minutes of travel</b> before them. The board adds it for you; it has to fit too.</li>
-<li><b>Respect each client's onsite windows</b> (see Clients). Harbor Dental patients are in the chair; Oakridge children are at lunch.</li>
+<li><b>Respect each client's onsite windows</b> (see Clients). Harbor Dental patients are in the chair; Oakridge children are at lunch. Only a P1 overrides a window, not a VIP asking for someone "right now". Offer the workaround and a remote fix first, and keep the visit as a fallback inside the window.</li>
 <li><b>Project time and meetings can be bumped for P1 and P2 work only.</b> Don't eat into a tech's lunch unless it's a P1.</li>
 <li><b>When a tech goes home sick, re-home every appointment they had left</b> and tell those clients.</li>
 <li>Planned work (like a Monday new starter) can go on tomorrow's board. Keep today for today's problems.</li></ol>` },
@@ -246,6 +246,7 @@ const PLAYBOOK = [
 <li>Pass the vendor's reference and ETA to the client straight away with a status update.</li>
 <li>When an RMA part arrives, schedule the install inside the client's onsite window and send them an appointment confirmation.</li>
 <li>Equipment that's leased or under a service contract (a client's copier, say) goes straight to that vendor. Our techs don't touch it, and the client hears the vendor's ETA from you.</li>
+<li>Line-of-business software (a clinic's X-ray imaging, say) has its own vendor support. When our tech has ruled out the PC, the driver and the cable, open a case with that vendor.</li>
 <li>Provider notices (planned maintenance, outages elsewhere) need no tech. Pass them on to the client and close as <b>No action needed</b>.</li></ul>` },
   { id: 'PB-09', title: 'Duplicates and major incidents', tags: 'duplicate merge parent child major incident service manager p1', body: `
 <ul><li>Several people reporting the same fault is <b>one incident</b>. Pick one ticket as the parent and <b>merge</b> the rest into it. One tech, one fix, one set of updates.</li>

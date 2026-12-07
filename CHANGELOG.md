@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+New: **A VIP wants the field tech now, and the client's own rule says no.**
+
+- A new ticket in the seeded pool and the *Onsite windows* drill. Dr. Reyes calls from Harbor Dental Northside: Op 2's X-ray sensor says "Device not found", there's a patient in the chair, and she wants Luis there right now.
+- The right call is **P2**, not P1: Op 3 has its own sensor. Harbor Dental allows visits only 12:00–13:00 unless it's a P1, so a Windows tech works it remotely, the coordinator sends a status update with the Op 3 workaround within 30 minutes, and logs a case with **ClearView Imaging**, a new vendor on Harbor Dental's list, when the tech asks. Luis at lunch is only the fallback.
+- Sending Luis before noon costs 20, even if the visit is moved later. No plan for Dr. Reyes within 30 minutes costs 10, and so does a missing ClearView case.
+- Status updates can now carry a scenario's `workaround` line. PB-04 and PB-08 say who can override an onsite window and when software vendors get a case.
+
 New: **Motion that tells you something**, built on [Anime.js](https://animejs.com) v4.4.1 (MIT).
 
 - New tickets slide into the queue with a short highlight, on both the Help Desk queue and the Service Board. Tickets already waiting when the shift starts don't animate.

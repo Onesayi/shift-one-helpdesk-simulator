@@ -411,6 +411,52 @@ const SCENARIOS = [
       else good.push('Asked what, where and since when before triaging.');
     },
   },
+  // A VIP pushing for a site visit the client's own rules don't allow. Only a P1 opens HDG's onsite window.
+  {
+    id: 'hdg-xray', extra: true, at: 100, window: [60, 180], slide: true, avoid: ['4506'], channel: 'phone', client: 'hdg', contact: 'areyes',
+    vendor: 'ClearView Imaging (X-ray software)', workAt: 15, kb: 'PB-04',
+    title: 'Northside Op 2: X-ray sensor "Device not found"',
+    body: 'Dr. Reyes, Northside. The X-ray sensor in Op 2 has stopped working. The imaging software just says "Device not found", and I have a patient in the chair waiting for a bitewing. I need your field guy here right now. Send Luis.',
+    workaround: 'In the meantime, Op 3 has its own sensor, so please take X-rays in Op 3 until Op 2 is back. If the remote fix doesn\'t hold, Luis can be with you 12:00–13:00 in your lunch window.',
+    truth: { priority: 'P2', board: 'Help Desk', skill: 'Windows', onsite: false, est: 30, dispatch: true, startBy: 610, closeAs: 'resolved',
+      why: 'One operatory of three is down and Op 3 has its own sensor, so the clinic keeps working: a VIP with no way to work in that room is P2, not P1. Harbor Dental only allows visits 12:00–13:00 unless it\'s a P1, so the fix starts remotely: a Windows tech on the driver and the imaging service, a ClearView Imaging case when they ask, and Luis at lunch only as a fallback.' },
+    fixNote: 'ClearView pushed a capture-service hotfix. Restarted the service on the Op 2 PC and re-paired the sensor: test bitewing captured. Dr. Reyes is back in Op 2.',
+    work(t, appt, tech) {
+      if (!tech.skills.includes('Windows')) return null;
+      if (t.flags.restored) return { kind: 'done', note: this.fixNote };
+      t.flags.diagnosed = true;
+      return { kind: 'vendor', note: 'The sensor shows up in Device Manager and I reinstalled its USB driver, but the imaging software still says "Device not found". Its capture service is rejecting the sensor since last night\'s ClearView update. That\'s theirs to fix: can you open a case with ClearView Imaging? Op 3 is unaffected, so Dr. Reyes can keep going in there.' };
+    },
+    onVendor(t, vendor) {
+      if (vendor !== this.vendor || t.flags.vendorCase) return;
+      t.flags.vendorCase = true;
+      later(5, () => post(t, 'vendor', 'ClearView Imaging: Case CV-30417 opened. Known issue with last night\'s capture-service update. We\'re pushing a hotfix to the Op 2 PC now, about 20 minutes.', 'vendor'));
+      later(25, () => {
+        t.flags.restored = true;
+        post(t, 'vendor', 'ClearView Imaging: CV-30417 hotfix installed. Please restart the capture service and test a capture.', 'vendor');
+        if (t.status === 'Waiting on vendor') {
+          const a = finalAppt(t);
+          workDone(t, a ? a.tech : 'maya', { kind: 'done', note: this.fixNote });
+        }
+      });
+    },
+    evaluate(t, ded, good) {
+      const mine = e => e.ticket === t.id, c = client(t);
+      const early = logged('schedule', e => mine(e) && e.onsite && !inWindow(c, e))[0];
+      if (early) {
+        const a = finalAppt(t), counted = a && a.onsite && !inWindow(c, a);
+        ded.push([counted ? 10 : 20, `Sent ${TECHS[early.tech].name.split(' ')[0]} onsite for ${hm(early.start)} because Dr. Reyes pushed. Harbor Dental allows visits ${c.onsiteText} unless it's a P1, and this isn't one: Op 3 can take her X-rays.`]);
+      } else if (logged('schedule', e => mine(e) && e.onsite).length) good.push('Kept the fallback visit inside the clinic\'s 12:00–13:00 window.');
+      const upd = logged('client-msg', e => mine(e) && e.kind === 'update')[0];
+      if (upd && upd.at - t.arrived <= 30) good.push('Got back to Dr. Reyes within 30 minutes with the Op 3 workaround and the plan.');
+      else ded.push([10, upd ? `Took ${mins(upd.at - t.arrived)} to give Dr. Reyes the plan. She had a patient in the chair: send a status update with the Op 3 workaround within 30 minutes.`
+        : 'Dr. Reyes never heard the plan or the Op 3 workaround. Saying no to a visit needs a plan with it: send a status update within 30 minutes.']);
+      const cases = logged('vendor-case', mine);
+      if (cases.some(e => e.vendor === this.vendor)) good.push('Opened the ClearView Imaging case.');
+      else if (t.flags.diagnosed) ded.push([10, 'The tech asked for a ClearView Imaging case and nobody opened one. Op 2 stayed down.']);
+      if (cases.some(e => e.vendor !== this.vendor)) ded.push([5, 'Opened a case with the wrong vendor.']);
+    },
+  },
 ];
 
 // A VIP complaint (PB-15). Not part of SCENARIOS: every seeded day shift gets it on top of its 14
@@ -478,8 +524,8 @@ const DRILLS = [
     keys: ['4503', 'pp-offline', 'bl-maint', '4502', '4511'] },
   { id: 'approvals', title: 'Approvals and block hours', blurb: 'Who can approve, verifying odd requests, and checking the block before you book.',
     keys: ['4505', '4510', 'pp-adobe', '4516'] },
-  { id: 'scheduling', title: 'Onsite windows', blurb: 'Remote or onsite, travel time, and each client\'s visiting hours.',
-    keys: ['4501', '4504', 'oak-wifi', '4514', '4515'] },
+  { id: 'scheduling', title: 'Onsite windows', blurb: 'Remote or onsite, travel time, and each client\'s visiting hours, even when a VIP wants someone now.',
+    keys: ['4501', '4504', 'oak-wifi', '4514', '4515', 'hdg-xray'] },
   { id: 'p1', title: 'P1s, vendors and duplicates', blurb: 'Page the Service Manager, log the vendor case, merge the duplicates, keep updating.',
     keys: ['4506', '4507', '4508', '4509', 'kfl-copier'] },
   { id: 'complaint', title: 'Complaints', blurb: 'An angry VIP on the phone: apologise, bring in the managers, and give the repeat fault to someone senior.',
