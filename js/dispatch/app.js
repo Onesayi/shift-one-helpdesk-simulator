@@ -858,7 +858,8 @@ function grade(t) {
       if (sick != null && a.start >= sick && ['booked', 'missed'].includes(a.state)) ded.push([30, `Still booked with ${x.name}, who went home sick. Nobody turned up.`]);
       else if (a.atRisk && ['booked', 'missed'].includes(a.state)) ded.push([30, `Still booked with ${x.name} while they were off the board. Nobody turned up.`]);
       else if (T.tonight && a.start >= NIGHT_END) ded.push([20, `Left for the day team at ${hm(a.start)}. This couldn't wait: it needed Jordan tonight, by ${hm(T.startBy)} (PB-13).`]);
-      else if (T.startBy && a.start > T.startBy) ded.push([10, `Booked for ${hm(a.start)}. It needed to start by ${hm(T.startBy)}.`]);
+      else if (T.startBy && a.start > T.startBy) ded.push([T.lateCost || 10, `Booked for ${hm(a.start)}. It needed to start by ${hm(T.startBy)}.${T.late ? ' ' + T.late : ''}`]);
+      else if (T.startAfter != null && a.start % DAY < T.startAfter) ded.push([20, `Booked for ${hm(a.start)}, before ${hm(T.startAfter)}. ${T.early || 'It mustn\'t start that early.'}`]);
       else if (!wrong.has(a.tech)) good.push(`Booked ${x.name} for ${hm(a.start)}: right skills, in time.`);
       if (T.tonight === false) {
         const call = scheds.find(e => TECHS[e.tech].night);
@@ -896,7 +897,7 @@ function grade(t) {
     if (!T.closeAs && !(r === 'resolved' && completed)) ded.push([20, 'Closed a ticket that still had work to do.']);
     if (r === 'resolved' && !completed) ded.push([25, 'Closed as resolved before the technician finished.']);
     if (r === 'resolved' && t.contact && !logged('client-msg', e => e.ticket === t.id && e.kind === 'resolved').length && !s.noResponseSla) ded.push([5, 'Closed without sending the client a resolution confirmation.']);
-    if (r === 'declined' && !logged('client-msg', e => e.ticket === t.id && ['declined', 'update'].includes(e.kind)).length) ded.push([5, 'Never told the requester their request was declined.']);
+    if (r === 'declined' && !T.quiet && !logged('client-msg', e => e.ticket === t.id && ['declined', 'update'].includes(e.kind)).length) ded.push([5, 'Never told the requester their request was declined.']);
     if (t.closed.note.length < 20) ded.push([5, 'The closing note is too thin to be useful.']);
   } else if (T.closeAs && !t.parent) {
     if (t.flags.harm) { /* the scenario's own grader covers what went wrong */ }
