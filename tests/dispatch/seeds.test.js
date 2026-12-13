@@ -44,7 +44,9 @@ test('every seeded shift is well formed', () => {
     const groups = new Set(today.filter(t => t.group).map(t => t.group));
     assert.equal(new Set(keys).size, keys.length, `${at}: no duplicates`);
     assert.equal(today.filter(t => t.complaint).length, 1, `${at}: one complaint call`);
-    assert.equal(today.length - today.filter(t => t.group || t.complaint).length + groups.size, 14, `${at}: 14 incidents`);
+    assert.equal(today.length - today.filter(t => t.group || t.complaint || t.follows).length + groups.size, 14, `${at}: 14 incidents`);
+    for (const t of today.filter(t => t.follows)) assert.ok(keys.includes(t.follows), `${at}: ${t.key} came without ${t.follows}`);
+    for (const t of today) for (const f of SCENARIOS.filter(s => s.follows === t.key)) assert.ok(keys.includes(f.id), `${at}: ${t.key} came without ${f.id}`);
     for (const g of groups) assert.equal(SCENARIOS.filter(s => s.group === g).length, today.filter(t => t.group === g).length, `${at}: group ${g} arrives whole`);
     for (const t of today) for (const x of t.avoid || []) assert.ok(!keys.includes(x), `${at}: ${t.key} shares a shift with ${x}`);
     for (const t of today) {

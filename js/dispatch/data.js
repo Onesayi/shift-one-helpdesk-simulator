@@ -131,6 +131,7 @@ const CLIENTS = {
       'Access to shares, new users and mailbox changes need approval from Maria Santos or a partner. Ask them directly, never through the requester.',
       'Their email domain is kellerfinch.com. Watch for lookalike domains.',
       'Client matters are confidential. Don\'t discuss one person\'s request with another staff member.',
+      'Leavers: Maria tells us in confidence. Block sign-in, reset the password, remove their phone from email and convert the mailbox to shared for Maria, at the time she gives and not before.',
       'The office copier is leased from Ricoh, and Ricoh services it under the lease. Copier faults go to Ricoh, not to our technicians.',
     ],
     onsite: [[480, 1020]], onsiteText: 'office hours',
@@ -225,11 +226,12 @@ const PLAYBOOK = [
 <li><b>Project time and meetings can be bumped for P1 and P2 work only.</b> Don't eat into a tech's lunch unless it's a P1.</li>
 <li><b>When a tech goes home sick, re-home every appointment they had left</b> and tell those clients.</li>
 <li>Planned work (like a Monday new starter) can go on tomorrow's board. Keep today for today's problems.</li></ol>` },
-  { id: 'PB-05', title: 'Approvals and authorized contacts', tags: 'approval authorized contact access share mailbox forwarding verify impersonation', body: `
+  { id: 'PB-05', title: 'Approvals and authorized contacts', tags: 'approval authorized contact access share mailbox forwarding verify impersonation leaver offboarding', body: `
 <p>Each client lists who can approve changes (<b>✓ Authorized</b> in Clients). Access to shared folders, new users, mailbox forwarding and admin rights all need that approval.</p>
 <ol><li>Ask the authorized contact <b>directly</b>, using "Request approval". Never let the requester approve their own request.</li>
 <li>Don't dispatch until the approval arrives. If it's declined, tell the requester and close the ticket as <b>Declined by client</b>.</li>
-<li>Unusual requests from a VIP (forward all my mail, send money, reset my MFA) get verified through a <b>known contact</b> first. Check the sender's domain.</li></ol>` },
+<li>Unusual requests from a VIP (forward all my mail, send money, reset my MFA) get verified through a <b>known contact</b> first. Check the sender's domain.</li>
+<li><b>Leavers.</b> Cut access at the time the client gives, not earlier: they may not have been told yet. If someone who is leaving asks to take data out (files to a personal account, say), don't action it and don't reply with anything that hints why. Tell the authorized contact privately, and close it as declined once their access has gone.</li></ol>` },
   { id: 'PB-06', title: 'Monitoring alerts', tags: 'alert rmm noise disk backup offline heartbeat', body: `
 <p>Alerts from our RMM land on the board automatically. For each one, decide: <b>actionable</b> or <b>noise</b>.</p>
 <ul><li>Check the client notes first. Some devices are expected to go offline (lab VMs, laptops that go home).</li>

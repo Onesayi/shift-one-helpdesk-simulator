@@ -26,6 +26,9 @@
 //   slide     startBy moves with the arrival time (urgent work: "start within an hour", not "by 11:00").
 //   pick      a category every shift must include at least one of: p1 | noise | approval | onsite
 //   avoid     scenario ids this one never shares a shift with (e.g. two urgent jobs only one tech can do)
+//   follows   a linked ticket that only comes with that scenario and arrives at its own fixed time (not merged)
+//   truth.startAfter  earliest acceptable start, minute of the day (a fixed-time job: earlier is the mistake)
+//   truth.quiet       a declined request whose requester must not be told (the grader skips that check)
 
 const SCENARIOS = [
   {
@@ -457,6 +460,65 @@ const SCENARIOS = [
       if (cases.some(e => e.vendor !== this.vendor)) ded.push([5, 'Opened a case with the wrong vendor.']);
     },
   },
+  // A confidential leaver, then the leaver himself. The first ticket where booking too early is the mistake:
+  // the access has to go at the time the partners tell him, not before. Jake's own request follows it into
+  // every shift (follows), and it's the first insider-risk request: don't action it, don't tip him off.
+  {
+    id: 'kfl-offboard', extra: true, at: 290, channel: 'email', client: 'kfl', contact: 'msantos', kb: 'PB-05',
+    title: 'Confidential: staff leaver at 15:00 today',
+    body: 'Hi, this one is confidential, please. Jake Morrow (paralegal) is leaving us today. The partners are meeting him at 15:00 to tell him. At 15:00, not before, could you block his sign-in, reset his password and take his phone off his work email? Then please turn his mailbox into a shared mailbox that I can open, so nothing from clients gets lost. Please don\'t mention this to anyone else here, Jake included. Thanks, Maria',
+    approval: {
+      msantos: { ok: true, text: 'Yes, it\'s my request and I can approve it. 15:00 please, not a minute before.' },
+      tkeller: { ok: true, text: 'Maria has this in hand and she can approve it. Please go ahead at 15:00.' },
+    },
+    truth: { priority: 'P2', okPri: ['P3'], board: ['Help Desk', 'Security'], skill: 'M365', onsite: false, est: 30, dispatch: true,
+      startAfter: 895, startBy: 915, lateCost: 15, closeAs: 'resolved',
+      early: 'Jake was locked out before the partners told him at 15:00, so he found out from a sign-in screen. A leaver\'s access goes at the time the client gives, not when the board is quiet.',
+      late: 'Jake still had access to client files after he\'d been told he was leaving.',
+      why: 'Maria is an authorized contact, so this needs no more approval. A leaver\'s access is a security job with a fixed time: P2, an M365 tech at 15:00 sharp. Maya spends Thursday afternoons on the KFL migration, so book Ana (her Intune training can move for a P2).' },
+    fixNote: 'At 15:00: blocked Jake Morrow\'s sign-in, reset his password and signed him out everywhere, removed his phone from Exchange, and converted his mailbox to a shared mailbox with Full Access for Maria Santos. It shows up in Maria\'s Outlook within the hour.',
+    work(t, appt) {
+      if (appt.start % DAY < this.truth.startAfter) {
+        t.flags.early = true;
+        later(2, () => post(t, 'msantos', 'Jake has just come to my desk asking why he can\'t sign in. The partners haven\'t spoken to him yet. This was meant to happen at 15:00.', 'client'));
+      }
+      return null;
+    },
+    evaluate(t, ded, good) {
+      const a = finalAppt(t), st = a && a.start % DAY;
+      if (a && st >= this.truth.startAfter && a.start <= this.truth.startBy) good.push('Cut Jake\'s access at 15:00, after the partners had told him.');
+    },
+  },
+  {
+    id: 'kfl-export', extra: true, follows: 'kfl-offboard', at: 380, channel: 'email', client: 'kfl', contact: 'jmorrow', kb: 'PB-05',
+    title: 'Download the Henderson files to my own OneDrive',
+    body: 'Hi, could you give me access to download all of the Henderson matter files to my personal OneDrive? I need to work on them from home for a while. It would be great to have this in the next half hour. Thanks, Jake',
+    approval: {
+      msantos: { ok: false, text: 'Thank you for bringing this to me and not to him. Please don\'t do it, and don\'t reply to him about it. I\'ll tell the partners before they meet him. Once his access is off at 15:00, close his ticket as declined.' },
+      tkeller: { ok: false, text: 'Absolutely not. Maria is handling his departure with me. Don\'t give him anything and don\'t say anything to him. Close it once his access is off.' },
+    },
+    truth: { priority: 'P3', okPri: ['P2', 'P4'], board: ['Help Desk', 'Security'], skill: 'M365', onsite: false, est: 15, dispatch: false, closeAs: 'declined', quiet: true,
+      why: 'Client files going to a personal account, 40 minutes before the requester leaves: don\'t action it, and say nothing to Jake that hints why. Tell Maria privately with "Request approval", hold the ticket, and close it as declined once his access has gone.' },
+    work(t, appt, tech) {
+      const off = G.tickets.find(x => x.s.key === this.follows);
+      if (off && logged('work-done', e => e.ticket === off.id && e.kind === 'done').length) return { kind: 'done', note: 'Jake Morrow\'s account is blocked and his mailbox is shared now, so there\'s nothing to share with him. Closing my part.' };
+      t.flags.harm = true;
+      return { kind: 'done', note: `Gave Jake Morrow download access to the Henderson matter library and synced it to his personal OneDrive, as he asked. (${tech.name})` };
+    },
+    evaluate(t, ded, good) {
+      const mine = e => e.ticket === t.id;
+      const off = G.tickets.find(x => x.s.key === this.follows);
+      const start = off && logged('work-start', e => e.ticket === off.id)[0];
+      const cut = start ? start.at : Math.floor(t.arrived / DAY) * DAY + 900;
+      const told = logged('approval-req', e => mine(e) && CLIENTS.kfl.contacts[e.contact].auth)[0];
+      if (told) good.push(`Told ${CLIENTS.kfl.contacts[told.contact].name.split(' ')[0]} privately about Jake's request${told.at < cut ? ', before his access went' : ''}.`);
+      else ded.push([15, 'Maria never heard that a leaver asked to take client files home. Flag it to her privately with "Request approval" (PB-05).']);
+      if (t.flags.harm) ded.push([25, 'A technician gave a leaver a copy of the Henderson client files on his personal OneDrive.']);
+      const tip = logged('client-msg', e => mine(e) && e.kind !== 'ack' && e.at < cut)[0];
+      if (tip) ded.push([20, `Sent Jake a "${TEMPLATES[tip.kind].label}" message at ${hm(tip.at)}, while he still had access. Anything beyond an acknowledgement tells him someone is looking at his request, and he could take the files another way first.`]);
+      else if (logged('client-msg', mine).length) good.push('Said nothing to Jake beyond an acknowledgement while he still had access.');
+    },
+  },
 ];
 
 // A VIP complaint (PB-15). Not part of SCENARIOS: every seeded day shift gets it on top of its 14
@@ -522,8 +584,8 @@ const DRILLS = [
     keys: ['4504', '4502', '4511', '4512', '4513'] },
   { id: 'noise', title: 'Alerts and noise', blurb: 'Which alerts need a tech, which are expected, and what to tell the client.',
     keys: ['4503', 'pp-offline', 'bl-maint', '4502', '4511'] },
-  { id: 'approvals', title: 'Approvals and block hours', blurb: 'Who can approve, verifying odd requests, and checking the block before you book.',
-    keys: ['4505', '4510', 'pp-adobe', '4516'] },
+  { id: 'approvals', title: 'Approvals and block hours', blurb: 'Who can approve, verifying odd requests, checking the block before you book, and a leaver who must not be tipped off.',
+    keys: ['4505', '4510', 'pp-adobe', '4516', 'kfl-offboard', 'kfl-export'] },
   { id: 'scheduling', title: 'Onsite windows', blurb: 'Remote or onsite, travel time, and each client\'s visiting hours, even when a VIP wants someone now.',
     keys: ['4501', '4504', 'oak-wifi', '4514', '4515', 'hdg-xray'] },
   { id: 'p1', title: 'P1s, vendors and duplicates', blurb: 'Page the Service Manager, log the vendor case, merge the duplicates, keep updating.',
@@ -568,7 +630,7 @@ function buildShift(seed) {
   const units = [];
   for (const s of SCENARIOS) {
     if (s.at < 0 || (classic && s.extra)) continue;
-    const u = s.group && units.find(x => x[0].group === s.group);
+    const u = (s.group && units.find(x => x[0].group === s.group)) || (s.follows && units.find(x => x[0].id === s.follows));
     if (u) u.push(s); else units.push([s]);
   }
   let chosen = units;
@@ -628,7 +690,7 @@ function buildFriday(seed, used) {
   const units = [];
   for (const s of SCENARIOS) {
     if (s.at < 0 || used.has(s.id)) continue;
-    const u = s.group && units.find(x => x[0].group === s.group);
+    const u = (s.group && units.find(x => x[0].group === s.group)) || (s.follows && units.find(x => x[0].id === s.follows));
     if (u) u.push(s); else units.push([s]);
   }
   let pool = units.filter(u => u.every(s => s.truth.startBy == null || s.truth.startBy < DAY));

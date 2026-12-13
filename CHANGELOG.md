@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+New: **A confidential leaver, and the leaver's last request.**
+
+- Two linked Keller & Finch tickets in the seeded pool and the *Approvals* drill. At 12:50 Maria asks, in confidence, for paralegal Jake Morrow's access to go at 15:00, when the partners tell him he's leaving, and for his mailbox to become a shared mailbox she can open. At 14:20 Jake asks for the Henderson matter files on his personal OneDrive.
+- The first ticket where booking **too early** is the mistake. A start before 14:55 costs 20 (Maria hears about it from Jake), after 15:15 costs 15. New `truth.startAfter`, `lateCost` and `late` fields drive this in the grader.
+- The first insider-risk request. Granting it costs 25, any message to Jake beyond an acknowledgement before his access goes costs 20, and never telling Maria costs 15. Declined without telling the requester is right here (`truth.quiet`).
+- A scenario can now bring a linked ticket with it (`follows`), at its own time and not merged. KFL's client notes and PB-05 cover leavers. Tests: `tests/dispatch/offboard.test.js`.
+
 New: **Coach loop for Help Desk mode.** Borrowed from the A+ PBQ Trainer's results by domain and spaced repetition.
 
 - Every grader line now belongs to one of seven Tier 1 skills: verify the requester, diagnose before fixing, safe minimal changes, contain security incidents, escalate and link, calls and customer care, and write it up (`js/skills.js`).

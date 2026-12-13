@@ -37,7 +37,7 @@ test('a drill ends straight into the report: no handover, and it is not saved to
   for (let m = E.now() + 1; m <= E.SHIFT_END && E.G.phase === 'play'; m++) { E.G.clock = m; if (E.G.ring) E.answerCall(); E.onMinute(m); }
   assert.equal(E.G.phase, 'report');
   assert.equal(E.G.report.handover, null);
-  assert.equal(E.G.report.results.length, 4);
+  assert.equal(E.G.report.results.length, 6);
   assert.equal(E.G.report.suggest, null, 'a drill does not suggest another drill');
   assert.ok(!saved.includes('shiftone-dispatch-history'), 'history untouched');
 });
