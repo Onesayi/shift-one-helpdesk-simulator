@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+New: **Brightline's VPN certificate expires on Monday.**
+
+- An RMM alert in the seeded pool (10:05 to 13:30) and the *Approvals* drill (10:05): the certificate on Brightline's remote-access VPN expires Monday at 00:00, and 41 people used the VPN last week. Nothing is broken yet, so it's a P3: not noise, and not a P1.
+- Certificates are Maya's work (Security), booked before 16:30 on Friday. A later start costs 15, because nobody works the weekend.
+- The first purchase approval. Brightline's own desk is an authorized contact for technical work, but a certificate costs money, so Daniel Okafor, the CFO, has to approve it. Ask the desk and it sends you to him; booking before he approves costs 10. Closing the alert as noise costs 20 on top of the usual cost of never booking anyone.
+- Brightline's client notes, PB-05 (purchases) and PB-06 (certificate expiry) cover it. Tests: `tests/dispatch/vpncert.test.js`.
+
 New: **A confidential leaver, and the leaver's last request.**
 
 - Two linked Keller & Finch tickets in the seeded pool and the *Approvals* drill. At 12:50 Maria asks, in confidence, for paralegal Jake Morrow's access to go at 15:00, when the partners tell him he's leaving, and for his mailbox to become a shared mailbox she can open. At 14:20 Jake asks for the Henderson matter files on his personal OneDrive.

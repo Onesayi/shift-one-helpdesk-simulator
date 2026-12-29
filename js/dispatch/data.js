@@ -149,6 +149,7 @@ const CLIENTS = {
       'Co-managed: Brightline runs its own Tier 1 service desk. When they escalate, the basics are already done. Don\'t bounce it back to Tier 1.',
       'We look after their servers (DC01, FS01, PRINT01) and core network.',
       'Standard agreement: remote support is covered, onsite visits are billed.',
+      'Purchases (certificates, licences, hardware) need Daniel Okafor\'s approval: he owns the IT budget. Their desk can approve technical work, not spend.',
     ],
     onsite: [[480, 1020]], onsiteText: 'office hours',
     vendors: ['AT&T Business (ISP)', 'Dell (hardware warranty)', 'Microsoft'],
@@ -226,18 +227,20 @@ const PLAYBOOK = [
 <li><b>Project time and meetings can be bumped for P1 and P2 work only.</b> Don't eat into a tech's lunch unless it's a P1.</li>
 <li><b>When a tech goes home sick, re-home every appointment they had left</b> and tell those clients.</li>
 <li>Planned work (like a Monday new starter) can go on tomorrow's board. Keep today for today's problems.</li></ol>` },
-  { id: 'PB-05', title: 'Approvals and authorized contacts', tags: 'approval authorized contact access share mailbox forwarding verify impersonation leaver offboarding', body: `
+  { id: 'PB-05', title: 'Approvals and authorized contacts', tags: 'approval authorized contact access share mailbox forwarding verify impersonation leaver offboarding purchase budget certificate', body: `
 <p>Each client lists who can approve changes (<b>✓ Authorized</b> in Clients). Access to shared folders, new users, mailbox forwarding and admin rights all need that approval.</p>
 <ol><li>Ask the authorized contact <b>directly</b>, using "Request approval". Never let the requester approve their own request.</li>
 <li>Don't dispatch until the approval arrives. If it's declined, tell the requester and close the ticket as <b>Declined by client</b>.</li>
 <li>Unusual requests from a VIP (forward all my mail, send money, reset my MFA) get verified through a <b>known contact</b> first. Check the sender's domain.</li>
-<li><b>Leavers.</b> Cut access at the time the client gives, not earlier: they may not have been told yet. If someone who is leaving asks to take data out (files to a personal account, say), don't action it and don't reply with anything that hints why. Tell the authorized contact privately, and close it as declined once their access has gone.</li></ol>` },
-  { id: 'PB-06', title: 'Monitoring alerts', tags: 'alert rmm noise disk backup offline heartbeat', body: `
+<li><b>Leavers.</b> Cut access at the time the client gives, not earlier: they may not have been told yet. If someone who is leaving asks to take data out (files to a personal account, say), don't action it and don't reply with anything that hints why. Tell the authorized contact privately, and close it as declined once their access has gone.</li>
+<li><b>Purchases.</b> Anything we buy for a client (a certificate, licences, hardware) is approved by whoever owns their budget, even when another contact can approve technical work. Check the client notes for who that is.</li></ol>` },
+  { id: 'PB-06', title: 'Monitoring alerts', tags: 'alert rmm noise disk backup offline heartbeat certificate ssl expiry', body: `
 <p>Alerts from our RMM land on the board automatically. For each one, decide: <b>actionable</b> or <b>noise</b>.</p>
 <ul><li>Check the client notes first. Some devices are expected to go offline (lab VMs, laptops that go home).</li>
 <li>Noise: close as <b>No action needed</b>, with a note saying why. Don't send a tech.</li>
 <li>Disk space above 90% on a server: P3, Infrastructure. Fix it before it hits 100%.</li>
-<li>Backups: one failure, watch it. <b>Two in a row: P2</b>, Infrastructure, fix it today.</li></ul>` },
+<li>Backups: one failure, watch it. <b>Two in a row: P2</b>, Infrastructure, fix it today.</li>
+<li>A certificate about to expire isn't noise, even though nothing is broken yet. P3, and book the renewal before the last working day ahead of the expiry.</li></ul>` },
   { id: 'PB-07', title: 'Block hours and billing', tags: 'block hours billing account manager top up quote prepaid', body: `
 <p>Block-hours clients prepay for time. Before you schedule work, compare the <b>estimate</b> to the <b>hours left</b> (Clients page).</p>
 <ul><li>Enough hours: schedule as normal.</li>
