@@ -519,6 +519,31 @@ const SCENARIOS = [
       else if (logged('client-msg', mine).length) good.push('Said nothing to Jake beyond an acknowledgement while he still had access.');
     },
   },
+  // A real warning with a weekend deadline, and a purchase that only the budget owner can approve.
+  {
+    id: 'bl-vpncert', extra: true, at: 125, window: [125, 330], channel: 'alert', client: 'bl', contact: null, from: 'RMM monitoring', kb: 'PB-06',
+    title: 'BL-VPN01: SSL certificate expires in 3 days',
+    body: 'ALERT  BL-VPN01  Remote-access VPN gateway certificate vpn.brightline-logistics.com expires Mon 00:00 (in 3d 14h).\nIssuer: Sectigo RSA Domain Validation CA. Auto-renew: off. Remote users connected in the last 7 days: 41.',
+    approval: {
+      bldesk: { ok: false, next: 'Triaged', text: 'Thanks for catching it. We can sign off technical work, but a certificate is a purchase, and anything that costs money has to go to Daniel Okafor. He owns the IT budget. Please ask him directly.' },
+      dokafor: { ok: true, text: 'Approved, thanks for the warning. Please put it on our next invoice, and make sure it\'s in before the weekend. Half the sales team works from home on Mondays.' },
+    },
+    truth: { priority: 'P3', board: ['Infrastructure', 'Security'], skill: 'Security', onsite: false, est: 30, dispatch: true, startBy: DAY + 990, closeAs: 'resolved',
+      lateCost: 15, late: 'Nobody works the weekend, so the certificate would lapse at 00:00 on Monday and about 40 remote staff couldn\'t connect.',
+      why: 'Nothing is broken yet, but it will be on Monday morning for about 40 remote staff: a real P3, not noise and not a P1. Certificates are Maya\'s work (Security). Sipho runs the firewall, but his day ends at 14:00. Book Maya before Friday ends, and only once Daniel Okafor, the CFO, has approved the purchase: Brightline\'s desk can approve technical work, not spend.' },
+    work(t, appt, tech) {
+      const ok = logged('approval', e => e.ticket === t.id && e.contact === 'dokafor' && e.ok).length > 0;
+      return { kind: 'done', note: `Generated a new CSR on BL-VPN01, bought a 1-year Sectigo certificate${ok ? ' (approved by Daniel Okafor, added to the next invoice)' : ' on Brightline\'s account'}, installed it and bound it to the remote-access portal. Tested a connection from outside: new expiry next December. Turned on the renewal reminder. (${tech.name})` };
+    },
+    evaluate(t, ded, good) {
+      const mine = e => e.ticket === t.id;
+      if (t.closed && t.closed.reason === 'noise') ded.push([10, 'Closed a real expiry warning as noise. Nothing is broken today, but on Monday at 00:00 about 40 remote staff lose the VPN.']);
+      const ok = logged('approval', e => mine(e) && e.contact === 'dokafor' && e.ok)[0];
+      const first = logged('schedule', mine)[0];
+      if (first && (!ok || first.seq < ok.seq)) ded.push([10, 'Booked the renewal before Daniel Okafor approved it. A certificate is a billed purchase, and only the CFO can approve Brightline\'s spend, not their service desk.']);
+      else if (ok) good.push('Got the CFO\'s approval for the purchase before booking the work.');
+    },
+  },
 ];
 
 // A VIP complaint (PB-15). Not part of SCENARIOS: every seeded day shift gets it on top of its 14
@@ -584,8 +609,8 @@ const DRILLS = [
     keys: ['4504', '4502', '4511', '4512', '4513'] },
   { id: 'noise', title: 'Alerts and noise', blurb: 'Which alerts need a tech, which are expected, and what to tell the client.',
     keys: ['4503', 'pp-offline', 'bl-maint', '4502', '4511'] },
-  { id: 'approvals', title: 'Approvals and block hours', blurb: 'Who can approve, verifying odd requests, checking the block before you book, and a leaver who must not be tipped off.',
-    keys: ['4505', '4510', 'pp-adobe', '4516', 'kfl-offboard', 'kfl-export'] },
+  { id: 'approvals', title: 'Approvals and block hours', blurb: 'Who can approve, verifying odd requests, checking the block before you book, a leaver who must not be tipped off, and a purchase only the CFO can sign off.',
+    keys: ['4505', '4510', 'pp-adobe', '4516', 'kfl-offboard', 'kfl-export', 'bl-vpncert'] },
   { id: 'scheduling', title: 'Onsite windows', blurb: 'Remote or onsite, travel time, and each client\'s visiting hours, even when a VIP wants someone now.',
     keys: ['4501', '4504', 'oak-wifi', '4514', '4515', 'hdg-xray'] },
   { id: 'p1', title: 'P1s, vendors and duplicates', blurb: 'Page the Service Manager, log the vendor case, merge the duplicates, keep updating.',
